@@ -77,6 +77,15 @@ class AppState {
       this.save();
     }
   }
+
+  updateGoalMeta(id: string, label: string, description: string) {
+    const goal = this.goals.find(g => g.id === id);
+    if (goal) {
+      goal.label = label;
+      goal.description = description;
+      this.save();
+    }
+  }
 }
 
 export const appState = new AppState();

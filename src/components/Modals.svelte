@@ -1,10 +1,23 @@
 <script lang="ts">
   import { appState } from '../store.svelte';
+
+  interface Props {
+    isCreateOpen: boolean;
+    updateGoalContext: { id: string, label: string, remaining: number, isAdd: boolean } | null;
+    isCreateTabOpen: boolean;
+    editGoalContext: { id: string, label: string, description: string } | null;
+  }
   
   let { 
-    isCreateOpen = $bindable(false), 
-    updateGoalContext = $bindable(null),
-    isCreateTabOpen = $bindable(false)
+    isCreateOpen = $bindable(), 
+    updateGoalContext = $bindable(),
+    isCreateTabOpen = $bindable(),
+    editGoalContext = $bindable() 
+  }: {
+    isCreateOpen: boolean;
+    updateGoalContext: { id: string, label: string, remaining: number, isAdd: boolean } | null;
+    isCreateTabOpen: boolean;
+    editGoalContext: { id: string, label: string, description: string } | null;
   } = $props();
 
   let label = $state('');
@@ -51,6 +64,7 @@
       isCreateOpen = false;
       updateGoalContext = null;
       isCreateTabOpen = false;
+      editGoalContext = null;
     }
   }
 </script>
@@ -139,6 +153,33 @@
       <div class="actions">
         <button class="btn-secondary" onclick={() => isCreateTabOpen = false}>Cancelar</button>
         <button class="btn-primary" disabled={!newTabLabel.trim()} onclick={handleCreateTab}>Criar</button>
+      </div>
+    </div>
+  </div>
+{/if}
+
+{#if editGoalContext}
+  <div class="backdrop" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) editGoalContext = null; }}>
+    <div class="modal create-modal" role="dialog" aria-modal="true">
+      <button class="close" onclick={() => editGoalContext = null}>×</button>
+      <h2>Editar meta</h2>
+      
+      <div class="field">
+        <label for="edit-label">Label *</label>
+        <input id="edit-label" type="text" bind:value={editGoalContext.label} />
+      </div>
+      
+      <div class="field">
+        <label for="edit-desc">Descrição (opcional)</label>
+        <input id="edit-desc" type="text" bind:value={editGoalContext.description} />
+      </div>
+      
+      <div class="actions">
+        <button class="btn-secondary" onclick={() => editGoalContext = null}>Cancelar</button>
+        <button class="btn-primary" disabled={!editGoalContext.label.trim()} onclick={() => {
+          appState.updateGoalMeta(editGoalContext!.id, editGoalContext!.label, editGoalContext!.description);
+          editGoalContext = null;
+        }}>Salvar</button>
       </div>
     </div>
   </div>

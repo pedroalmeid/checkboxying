@@ -8,6 +8,7 @@
   let isCreateOpen = $state(false);
   let isCreateTabOpen = $state(false);
   let updateGoalContext = $state<{ id: string, label: string, remaining: number, isAdd: boolean } | null>(null);
+  let editGoalContext = $state<{ id: string, label: string, description: string } | null>(null);
 
   function openUpdateModal(goalId: string, isAdd: boolean) {
     const goal = appState.goals.find(g => g.id === goalId);
@@ -45,8 +46,11 @@
         <ul class="goal-list">
           {#each currentGoals as goal}
             <li class="goal-item">
-              <span>{goal.label}</span>
-              <button class="delete-icon" onclick={() => appState.deleteGoal(goal.id)} title="Excluir">✕</button>
+              <span class='goal-label'>{goal.label}</span>
+              <div class="actions">
+                <button class="action-icon edit-icon" onclick={() => editGoalContext = { id: goal.id, label: goal.label, description: goal.description || '' }} title="Editar">✎</button>
+                <button class="action-icon delete-icon" onclick={() => appState.deleteGoal(goal.id)} title="Excluir">✕</button>
+              </div>
             </li>
           {/each}
         </ul>
@@ -73,7 +77,7 @@
   </div>
 </div>
 
-<Modals bind:isCreateOpen bind:updateGoalContext bind:isCreateTabOpen />
+<Modals bind:isCreateOpen bind:updateGoalContext bind:isCreateTabOpen bind:editGoalContext />
 
 <style>
   .layout { display: flex; flex-direction: column; height: 100vh; background: var(--bg-main); }
@@ -97,8 +101,13 @@
   .empty-text { font-size: 0.95rem; color: var(--text-muted); }
   .goal-list { list-style: none; display: flex; flex-direction: column; gap: 24px; }
   .goal-item { font-size: 0.95rem; color: var(--text-dark); display: flex; justify-content: space-between; align-items: center; }
-  .delete-icon { color: #CBD5E0; font-size: 0.9rem; opacity: 0; transition: 0.2s; }
-  .goal-item:hover .delete-icon { opacity: 1; color: #FF4D4D; }
+  .goal-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .actions { display: flex; gap: 8px; opacity: 0; transition: opacity 0.2s; }
+  .goal-item:hover .actions { opacity: 1; }
+  
+  .action-icon { color: #CBD5E0; font-size: 1rem; transition: 0.2s; background: none; }
+  .edit-icon:hover { color: var(--primary); }
+  .delete-icon:hover { color: #FF4D4D; }
 
   .content { flex: 1; overflow-y: auto; padding: 48px; display: flex; justify-content: center; }
   
