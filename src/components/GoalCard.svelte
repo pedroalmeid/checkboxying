@@ -20,10 +20,16 @@
     return ((goal.currentValue - startVal) / valPerBox) * 100;
   }
 
-  function handleContinuousBoxClick() {
-    if (goal.type === 'continuous' && goal.totalValue && goal.numberOfBoxes) {
+  function handleContinuousBoxClick(index: number) {
+    if (goal.type === 'continuous' && goal.totalValue && goal.numberOfBoxes && goal.currentValue !== undefined) {
       const valPerBox = goal.totalValue / goal.numberOfBoxes;
-      appState.updateContinuous(goal.id, valPerBox);
+      
+      const endVal = (index * valPerBox) + valPerBox;
+      if (goal.currentValue >= endVal) {
+        appState.updateContinuous(goal.id, -valPerBox);
+      } else {
+        appState.updateContinuous(goal.id, valPerBox);
+      }
     }
   }
 </script>
@@ -50,7 +56,7 @@
             <Box 
               isBar={goal.numberOfBoxes === 1} 
               fillPercentage={getContinuousFill(i)} 
-              onclick={handleContinuousBoxClick} 
+              onclick={() => handleContinuousBoxClick(i)} 
             />
           {/each}
           
