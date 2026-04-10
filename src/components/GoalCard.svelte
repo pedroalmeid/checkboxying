@@ -87,7 +87,6 @@
   .boxes { display: flex; gap: 12px; justify-content: center; align-items: center; position: relative; flex-wrap: wrap; width: 100%; }
   
   .continuous-layout { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; }
-  .continuous-layout .boxes:has(.bar) { width: 100%; max-width: 500px; }
 
   .reset-btn { color: var(--text-muted); font-size: 1.2rem; margin-left: 8px; transition: color 0.2s; background: none; }
   .reset-btn:hover { color: var(--text-dark); }

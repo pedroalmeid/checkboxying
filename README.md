@@ -1,47 +1,50 @@
-# Svelte + TS + Vite
+## Checkboxying
 
-This template should help get you started developing with Svelte and TypeScript in Vite.
+![Screenshot](./screen.webp)
 
-## Recommended IDE Setup
+Checkboxying is a minimalist progress tracker I built to solve a very specific friction in my daily organization. I felt that traditional project management tools and habit trackers were often too heavy, requiring too many metadata fields and complex configurations just to record a simple recurring task.
 
-[VS Code](https://code.visualstudio.com/) + [Svelte](https://marketplace.visualstudio.com/items?itemName=svelte.svelte-vscode).
+I needed a tool that focused entirely on **visual feedback**. Instead of managing deadlines or complex statistics, Checkboxying is designed to provide an immediate sense of progress through a reactive grid. It is just a visual dashboard that tells me how close I am to filling a specific goal, while the deeper information remains managed elsewhere.
 
-## Need an official Svelte framework?
+### Features
 
-Check out [SvelteKit](https://github.com/sveltejs/kit#readme), which is also powered by Vite. Deploy anywhere with its serverless-first approach and adapt to various platforms, with out of the box support for TypeScript, SCSS, and Less, and easily-added support for mdsvex, GraphQL, PostCSS, Tailwind CSS, and more.
+* Board Organization: Categorization of goals into default tabs (Daily, Weekly, Monthly, Yearly) or custom-created boards.
+* Checkbox Collections: Marking structures available in two formats:
+    * Discrete: Sets of fixed steps for simple counting tasks.
+    * Continuous: Goals based on total numerical values with proportional filling. The system automatically calculates the partial filling of each block according to the current progress.
+* Rapid Interaction: Support for filling entire blocks via direct click or fine-tuning values through dedicated controls.
+* Local Persistence: All data is stored directly in the browser's LocalStorage, ensuring privacy and offline functionality without the need for a database server.
 
-## Technical considerations
+### Technical Choice: Why Svelte 5?
 
-**Why use this over SvelteKit?**
+I chose **Svelte 5** because I wanted a lightweight, high-performance solution that felt instantaneous. 
 
-- It brings its own routing solution which might not be preferable for some users.
-- It is first and foremost a framework that just happens to use Vite under the hood, not a Vite app.
+One of my main requirements was that this tool should live on my computer as a simple, portable file. I didn't want to rely on a hosted service or a local server just to track my habits.
 
-This template contains as little as possible to get started with Vite + TypeScript + Svelte, while taking into account the developer experience with regards to HMR and intellisense. It demonstrates capabilities on par with the other `create-vite` templates and is a good starting point for beginners dipping their toes into a Vite + Svelte project.
+* **Single File Compilation**: Using a specific build pipeline, the entire application (Logic, Style, and Structure) is compiled into a **single `index.html` file**.
+* **Local Storage Persistence**: Even when running as a local file via the `file://` protocol, the app uses the browser's LocalStorage. This means my goals and progress stay on my machine, exactly where I left them, without needing an external database.
 
-Should you later need the extended capabilities and extensibility provided by SvelteKit, the template has been structured similarly to SvelteKit so that it is easy to migrate.
+### Getting Started
 
-**Why `global.d.ts` instead of `compilerOptions.types` inside `jsconfig.json` or `tsconfig.json`?**
+To run the project in a development environment:
 
-Setting `compilerOptions.types` shuts out all other types not explicitly listed in the configuration. Using triple-slash references keeps the default TypeScript setting of accepting type information from the entire workspace, while also adding `svelte` and `vite/client` type information.
-
-**Why include `.vscode/extensions.json`?**
-
-Other templates indirectly recommend extensions via the README, but this file allows VS Code to prompt the user to install the recommended extension upon opening the project.
-
-**Why enable `allowJs` in the TS template?**
-
-While `allowJs: false` would indeed prevent the use of `.js` files in the project, it does not prevent the use of JavaScript syntax in `.svelte` files. In addition, it would force `checkJs: false`, bringing the worst of both worlds: not being able to guarantee the entire codebase is TypeScript, and also having worse typechecking for the existing JavaScript. In addition, there are valid use cases in which a mixed codebase may be relevant.
-
-**Why is HMR not preserving my local component state?**
-
-HMR state preservation comes with a number of gotchas! It has been disabled by default in both `svelte-hmr` and `@sveltejs/vite-plugin-svelte` due to its often surprising behavior. You can read the details [here](https://github.com/rixo/svelte-hmr#svelte-hmr).
-
-If you have state that's important to retain within a component, consider creating an external store which would not be replaced by HMR.
-
-```ts
-// store.ts
-// An extremely simple external store
-import { writable } from 'svelte/store'
-export default writable(0)
+1. Install dependencies:
+```bash
+npm install
 ```
+
+2. Start the local server:
+```bash
+npm run dev
+```
+
+### Build and Portable Version
+
+To generate the standalone portable file:
+
+1. Run the build command:
+```bash
+npm run build
+```
+
+2. Open the resulting `dist/index.html` file in any modern browser. You can move this file anywhere on your system and it will continue to function as a self-contained utility.
