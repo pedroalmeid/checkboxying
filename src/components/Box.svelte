@@ -18,6 +18,6 @@
     display: block; padding: 0;
   }
   .box-container:hover { border-color: var(--border-focus); }
-  .box-container.bar { width: 100%; max-width: 500px; height: 32px; border-radius: 16px; border: none; background: #F1F5F9; }
+  .box-container.bar { width: 100%; max-width: 500px; height: 32px; border-radius: 16px; border: none; background: #F1F5F9; cursor: pointer; position: relative; }
   .box-fill { height: 100%; background-color: var(--green); transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
 </style>
