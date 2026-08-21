@@ -18,3 +18,15 @@ export interface Tab {
     label: string;
     isCustom: boolean;
 }
+
+export interface UpdateGoalParams {
+    id: string;
+    label: string;
+    description?: string;
+    tabId?: string;
+    type: GoalType;
+    totalBoxes?: number;
+    totalValue?: number;
+    numberOfBoxes?: number;
+    currentValue?: number;
+}

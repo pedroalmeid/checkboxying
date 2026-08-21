@@ -3,7 +3,15 @@
   import { appState } from '../store.svelte';
   import type { Goal } from '../types';
 
-  let { goal, onUpdateContinuous }: { goal: Goal, onUpdateContinuous: (goalId: string, isAdd: boolean) => void } = $props();
+  let {
+    goal,
+    onUpdateContinuous,
+    onEditGoal
+  }: {
+    goal: Goal;
+    onUpdateContinuous: (goalId: string, isAdd: boolean) => void;
+    onEditGoal?: (goal: Goal) => void;
+  } = $props();
 
   let percentage = $derived(goal.totalValue && goal.currentValue !== undefined 
     ? Math.floor((goal.currentValue / goal.totalValue) * 100) 
@@ -36,7 +44,12 @@
 
 <div class="card">
   <div class="header">
-    <h3>{goal.label}</h3>
+    <div class="title-row">
+      <h3>{goal.label}</h3>
+      {#if onEditGoal}
+        <button class="edit-card-btn" onclick={() => onEditGoal(goal)} title="Editar meta">✎</button>
+      {/if}
+    </div>
     {#if goal.description}<p>{goal.description}</p>{/if}
   </div>
 
@@ -80,9 +93,13 @@
 </div>
 
 <style>
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 32px; margin-bottom: 24px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.02); }
-  .header h3 { font-size: 1.25rem; color: var(--text-dark); margin-bottom: 4px; }
-  .header p { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 24px;}
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 32px; margin-bottom: 24px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.02); position: relative; }
+  .header { margin-bottom: 16px; }
+  .title-row { display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .header h3 { font-size: 1.25rem; color: var(--text-dark); }
+  .edit-card-btn { color: #CBD5E0; font-size: 1rem; transition: 0.2s; background: none; }
+  .edit-card-btn:hover { color: var(--primary); }
+  .header p { font-size: 0.9rem; color: var(--text-muted); margin-top: 4px; }
   
   .boxes { display: flex; gap: 12px; justify-content: center; align-items: center; position: relative; flex-wrap: wrap; width: 100%; }
   

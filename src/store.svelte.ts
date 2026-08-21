@@ -1,4 +1,4 @@
-import type { Goal, Tab } from './types';
+import type { Goal, Tab, UpdateGoalParams } from './types';
 
 const defaultTabs: Tab[] = [
   { id: 'diario', label: 'Diário', isCustom: false },
@@ -23,6 +23,10 @@ class AppState {
 
       const storedGoals = localStorage.getItem('goals');
       this.goals = storedGoals ? JSON.parse(storedGoals) : [];
+
+      if (this.tabs.length > 0 && !this.tabs.some(t => t.id === this.activeTabId)) {
+        this.activeTabId = this.tabs[0].id;
+      }
     }
   }
 
@@ -38,6 +42,26 @@ class AppState {
     this.tabs.push(newTab);
     this.activeTabId = newTab.id;
     this.save();
+  }
+
+  deleteTab(tabId: string) {
+    this.tabs = this.tabs.filter(t => t.id !== tabId);
+    if (this.tabs.length === 0) {
+      this.tabs = [...defaultTabs];
+    }
+    this.goals = this.goals.filter(g => g.tabId !== tabId);
+    if (this.activeTabId === tabId) {
+      this.activeTabId = this.tabs[0].id;
+    }
+    this.save();
+  }
+
+  updateTabLabel(id: string, label: string) {
+    const tab = this.tabs.find(t => t.id === id);
+    if (tab && tab.isCustom && label.trim()) {
+      tab.label = label.trim();
+      this.save();
+    }
   }
 
   addGoal(goal: Omit<Goal, 'id'>) {
@@ -78,13 +102,72 @@ class AppState {
     }
   }
 
-  updateGoalMeta(id: string, label: string, description: string) {
-    const goal = this.goals.find(g => g.id === id);
-    if (goal) {
-      goal.label = label;
-      goal.description = description;
-      this.save();
+  updateGoal(params: UpdateGoalParams) {
+    const goal = this.goals.find(g => g.id === params.id);
+    if (!goal) return;
+
+    goal.label = params.label;
+    goal.description = params.description;
+    if (params.tabId) {
+      goal.tabId = params.tabId;
     }
+
+    const previousType = goal.type;
+    const newType = params.type;
+
+    if (newType === 'discrete') {
+      const newTotalBoxes = Math.max(1, Math.min(20, params.totalBoxes ?? 5));
+
+      if (previousType === 'discrete') {
+        const existingBoxes = goal.completedBoxes ?? [];
+        const newCompletedBoxes = [];
+        for (let i = 0; i < newTotalBoxes; i++) {
+          newCompletedBoxes.push(i < existingBoxes.length ? !!existingBoxes[i] : false);
+        }
+        goal.totalBoxes = newTotalBoxes;
+        goal.completedBoxes = newCompletedBoxes;
+      } else {
+        const prevRatio = (goal.totalValue && goal.totalValue > 0 && goal.currentValue !== undefined)
+          ? Math.min(1, Math.max(0, goal.currentValue / goal.totalValue))
+          : 0;
+        const completedCount = Math.round(prevRatio * newTotalBoxes);
+        goal.totalBoxes = newTotalBoxes;
+        goal.completedBoxes = Array.from({ length: newTotalBoxes }, (_, i) => i < completedCount);
+      }
+
+      delete goal.totalValue;
+      delete goal.numberOfBoxes;
+      delete goal.currentValue;
+      goal.type = 'discrete';
+    } else {
+      const newTotalValue = Math.max(1, params.totalValue ?? 100);
+      const newNumberOfBoxes = Math.max(1, Math.min(20, params.numberOfBoxes ?? 10));
+
+      let newCurrentValue = 0;
+      if (previousType === 'continuous') {
+        const targetValue = params.currentValue !== undefined ? params.currentValue : (goal.currentValue ?? 0);
+        newCurrentValue = Math.max(0, Math.min(targetValue, newTotalValue));
+      } else {
+        const completedCount = goal.completedBoxes ? goal.completedBoxes.filter(Boolean).length : 0;
+        const total = goal.totalBoxes || (goal.completedBoxes ? goal.completedBoxes.length : 1) || 1;
+        const ratio = completedCount / total;
+        if (params.currentValue !== undefined) {
+          newCurrentValue = Math.max(0, Math.min(params.currentValue, newTotalValue));
+        } else {
+          newCurrentValue = Math.round(ratio * newTotalValue);
+        }
+      }
+
+      goal.totalValue = newTotalValue;
+      goal.numberOfBoxes = newNumberOfBoxes;
+      goal.currentValue = newCurrentValue;
+
+      delete goal.totalBoxes;
+      delete goal.completedBoxes;
+      goal.type = 'continuous';
+    }
+
+    this.save();
   }
 }
 

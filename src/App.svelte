@@ -2,18 +2,51 @@
   import { appState } from './store.svelte';
   import GoalCard from './components/GoalCard.svelte';
   import Modals from './components/Modals.svelte';
+  import type { Goal, Tab } from './types';
 
   let currentGoals = $derived(appState.goals.filter(g => g.tabId === appState.activeTabId));
   
   let isCreateOpen = $state(false);
   let isCreateTabOpen = $state(false);
   let updateGoalContext = $state<{ id: string, label: string, remaining: number, isAdd: boolean } | null>(null);
-  let editGoalContext = $state<{ id: string, label: string, description: string } | null>(null);
+  let editGoalContext = $state<Goal | null>(null);
+  let deleteTabContext = $state<Tab | null>(null);
+
+  let editingTabId = $state<string | null>(null);
+  let editingTabLabel = $state('');
 
   function openUpdateModal(goalId: string, isAdd: boolean) {
     const goal = appState.goals.find(g => g.id === goalId);
     if (goal && goal.type === 'continuous' && goal.totalValue) {
       updateGoalContext = { id: goalId, label: goal.label, remaining: goal.totalValue - (goal.currentValue || 0), isAdd };
+    }
+  }
+
+  function openEditGoalModal(goal: Goal) {
+    editGoalContext = { ...goal };
+  }
+
+  function startEditTab(tab: Tab) {
+    if (tab.isCustom) {
+      editingTabId = tab.id;
+      editingTabLabel = tab.label;
+    }
+  }
+
+  function saveEditTab(tabId: string) {
+    if (editingTabId === tabId) {
+      if (editingTabLabel.trim()) {
+        appState.updateTabLabel(tabId, editingTabLabel.trim());
+      }
+      editingTabId = null;
+    }
+  }
+
+  function handleTabKeydown(e: KeyboardEvent, tabId: string) {
+    if (e.key === 'Enter') {
+      saveEditTab(tabId);
+    } else if (e.key === 'Escape') {
+      editingTabId = null;
     }
   }
 </script>
@@ -29,11 +62,40 @@
     
     <nav class="tabs">
       {#each appState.tabs as tab}
-        <button class="tab" class:active={appState.activeTabId === tab.id} onclick={() => appState.activeTabId = tab.id}>
-          {tab.label}
-        </button>
+        <div
+          class="tab"
+          class:active={appState.activeTabId === tab.id}
+          onclick={() => appState.activeTabId = tab.id}
+          ondblclick={() => startEditTab(tab)}
+          title={tab.isCustom ? 'Clique para selecionar. Duplo clique para renomear.' : ''}
+          role="tab"
+          tabindex="0"
+          onkeydown={(e) => { if (e.key === 'Enter' && editingTabId !== tab.id) appState.activeTabId = tab.id; }}
+        >
+          {#if editingTabId === tab.id}
+            <!-- svelte-ignore a11y_autofocus -->
+            <input
+              class="tab-edit-input"
+              type="text"
+              bind:value={editingTabLabel}
+              onblur={() => saveEditTab(tab.id)}
+              onkeydown={(e) => handleTabKeydown(e, tab.id)}
+              autofocus
+              onclick={(e) => e.stopPropagation()}
+            />
+          {:else}
+            <span class="tab-text">{tab.label}</span>
+            {#if appState.tabs.length > 1}
+              <button
+                class="tab-delete-icon"
+                onclick={(e) => { e.stopPropagation(); deleteTabContext = tab; }}
+                title="Excluir aba"
+              >×</button>
+            {/if}
+          {/if}
+        </div>
       {/each}
-      <button class="tab add-tab" onclick={() => isCreateTabOpen = true}>+</button>
+      <button class="tab add-tab" onclick={() => isCreateTabOpen = true} title="Criar nova aba">+</button>
     </nav>
   </header>
 
@@ -46,9 +108,9 @@
         <ul class="goal-list">
           {#each currentGoals as goal}
             <li class="goal-item">
-              <span class='goal-label'>{goal.label}</span>
+              <span class="goal-label">{goal.label}</span>
               <div class="actions">
-                <button class="action-icon edit-icon" onclick={() => editGoalContext = { id: goal.id, label: goal.label, description: goal.description || '' }} title="Editar">✎</button>
+                <button class="action-icon edit-icon" onclick={() => openEditGoalModal(goal)} title="Editar">✎</button>
                 <button class="action-icon delete-icon" onclick={() => appState.deleteGoal(goal.id)} title="Excluir">✕</button>
               </div>
             </li>
@@ -66,7 +128,7 @@
       {:else}
         <div class="cards-container">
           {#each currentGoals as goal (goal.id)}
-            <GoalCard {goal} onUpdateContinuous={openUpdateModal} />
+            <GoalCard {goal} onUpdateContinuous={openUpdateModal} onEditGoal={openEditGoalModal} />
           {/each}
           <div class="add-more-wrapper">
              <button class="btn-dashed" onclick={() => isCreateOpen = true}>+ Criar nova meta</button>
@@ -77,7 +139,13 @@
   </div>
 </div>
 
-<Modals bind:isCreateOpen bind:updateGoalContext bind:isCreateTabOpen bind:editGoalContext />
+<Modals
+  bind:isCreateOpen
+  bind:updateGoalContext
+  bind:isCreateTabOpen
+  bind:editGoalContext
+  bind:deleteTabContext
+/>
 
 <style>
   .layout { display: flex; flex-direction: column; height: 100vh; background: var(--bg-main); }
@@ -89,10 +157,46 @@
   .logo h1 { font-size: 1.4rem; font-weight: 700; color: var(--text-dark); }
   
   .tabs { display: flex; padding: 0 32px; border-bottom: 1px solid var(--border); overflow-x: auto;}
-  .tab { padding: 16px 32px; font-weight: 500; color: var(--text-muted); border-bottom: 3px solid transparent; transition: 0.2s; white-space: nowrap; }
+  .tab { padding: 16px 24px; font-weight: 500; color: var(--text-muted); border-bottom: 3px solid transparent; transition: 0.2s; white-space: nowrap; display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
   .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
   .tab:hover:not(.active) { color: var(--text-dark); }
-  .add-tab { font-size: 1.2rem; padding: 16px 24px; }
+  
+  .tab-text { display: inline-block; }
+  
+  .tab-edit-input {
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    color: var(--text-dark);
+    padding: 2px 6px;
+    border: 1px solid var(--primary);
+    border-radius: 6px;
+    outline: none;
+    background: #fff;
+    width: 120px;
+  }
+  
+  .tab-delete-icon {
+    font-size: 1.1rem;
+    color: #CBD5E0;
+    background: none;
+    line-height: 1;
+    border-radius: 50%;
+    padding: 2px 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.2s, color 0.2s;
+  }
+  .tab:hover .tab-delete-icon {
+    opacity: 1;
+  }
+  .tab-delete-icon:hover {
+    color: #FF4D4D;
+  }
+
+  .add-tab { font-size: 1.2rem; padding: 16px 24px; border: none; background: none; }
 
   .main-area { display: flex; flex: 1; overflow: hidden; }
   
