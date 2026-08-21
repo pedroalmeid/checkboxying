@@ -30,3 +30,10 @@ export interface UpdateGoalParams {
     numberOfBoxes?: number;
     currentValue?: number;
 }
+
+export interface PeriodResetContext {
+    tabId: string;
+    periodType: 'dia' | 'semana' | 'mês' | 'ano';
+    newKey: string;
+}
+

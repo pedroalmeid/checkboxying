@@ -2,7 +2,8 @@
   import { appState } from './store.svelte';
   import GoalCard from './components/GoalCard.svelte';
   import Modals from './components/Modals.svelte';
-  import type { Goal, Tab } from './types';
+  import { PERIOD_TAB_MAP, getDateInfo } from './dateUtils';
+  import type { Goal, Tab, PeriodResetContext } from './types';
 
   let currentGoals = $derived(appState.goals.filter(g => g.tabId === appState.activeTabId));
   
@@ -11,9 +12,38 @@
   let updateGoalContext = $state<{ id: string, label: string, remaining: number, isAdd: boolean } | null>(null);
   let editGoalContext = $state<Goal | null>(null);
   let deleteTabContext = $state<Tab | null>(null);
+  let periodResetContext = $state<PeriodResetContext | null>(null);
+
+  let dateInfo = $state(getDateInfo());
+
+  $effect(() => {
+    const tabId = appState.activeTabId;
+    const info = PERIOD_TAB_MAP[tabId];
+    if (info) {
+      const currentKey = info.getKey();
+      const lastKey = appState.lastTabAccess[tabId];
+      if (lastKey === undefined) {
+        appState.updateLastTabAccess(tabId, currentKey);
+      } else if (lastKey !== currentKey) {
+        periodResetContext = {
+          tabId,
+          periodType: info.periodType,
+          newKey: currentKey
+        };
+      }
+    }
+  });
+
+  $effect(() => {
+    const interval = setInterval(() => {
+      dateInfo = getDateInfo();
+    }, 60000);
+    return () => clearInterval(interval);
+  });
 
   let editingTabId = $state<string | null>(null);
   let editingTabLabel = $state('');
+
 
   function openUpdateModal(goalId: string, isAdd: boolean) {
     const goal = appState.goals.find(g => g.id === goalId);
@@ -101,22 +131,44 @@
 
   <div class="main-area">
     <aside class="sidebar">
-      <h4 class="sidebar-title">METAS</h4>
-      {#if currentGoals.length === 0}
-        <p class="empty-text">Nenhuma meta ainda.</p>
-      {:else}
-        <ul class="goal-list">
-          {#each currentGoals as goal}
-            <li class="goal-item">
-              <span class="goal-label">{goal.label}</span>
-              <div class="actions">
-                <button class="action-icon edit-icon" onclick={() => openEditGoalModal(goal)} title="Editar">✎</button>
-                <button class="action-icon delete-icon" onclick={() => appState.deleteGoal(goal.id)} title="Excluir">✕</button>
-              </div>
-            </li>
-          {/each}
-        </ul>
-      {/if}
+      <div class="sidebar-content">
+        <h4 class="sidebar-title">METAS</h4>
+        {#if currentGoals.length === 0}
+          <p class="empty-text">Nenhuma meta ainda.</p>
+        {:else}
+          <ul class="goal-list">
+            {#each currentGoals as goal}
+              <li class="goal-item">
+                <span class="goal-label">{goal.label}</span>
+                <div class="actions">
+                  <button class="action-icon edit-icon" onclick={() => openEditGoalModal(goal)} title="Editar">✎</button>
+                  <button class="action-icon delete-icon" onclick={() => appState.deleteGoal(goal.id)} title="Excluir">✕</button>
+                </div>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-date-header">
+          <span class="date-badge">📅 {dateInfo.formattedDate}</span>
+        </div>
+        <div class="date-metrics">
+          <div class="metric-row">
+            <span class="metric-label">Dia da semana</span>
+            <span class="metric-value">{dateInfo.dayOfWeekName} ({dateInfo.dayOfWeekStr})</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-label">Dia do mês</span>
+            <span class="metric-value">{dateInfo.dayOfMonthStr}</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-label">Dia do ano</span>
+            <span class="metric-value">{dateInfo.dayOfYearStr}</span>
+          </div>
+        </div>
+      </div>
     </aside>
 
     <main class="content">
@@ -145,6 +197,7 @@
   bind:isCreateTabOpen
   bind:editGoalContext
   bind:deleteTabContext
+  bind:periodResetContext
 />
 
 <style>
@@ -200,7 +253,15 @@
 
   .main-area { display: flex; flex: 1; overflow: hidden; }
   
-  .sidebar { width: 280px; background: var(--surface); padding: 32px; border-right: 1px solid var(--border); overflow-y: auto; }
+  .sidebar { width: 280px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
+  .sidebar-content { padding: 32px; overflow-y: auto; flex: 1; }
+  .sidebar-footer { padding: 20px 24px; border-top: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; gap: 12px; }
+  .sidebar-date-header { display: flex; align-items: center; justify-content: space-between; }
+  .date-badge { font-size: 0.85rem; font-weight: 700; color: var(--primary); background: rgba(255, 107, 0, 0.08); padding: 4px 10px; border-radius: 12px; }
+  .date-metrics { display: flex; flex-direction: column; gap: 8px; }
+  .metric-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; }
+  .metric-label { color: var(--text-muted); }
+  .metric-value { color: var(--text-dark); font-weight: 600; }
   .sidebar-title { font-size: 0.8rem; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 32px; font-weight: 700; }
   .empty-text { font-size: 0.95rem; color: var(--text-muted); }
   .goal-list { list-style: none; display: flex; flex-direction: column; gap: 24px; }

@@ -11,6 +11,7 @@ class AppState {
   tabs = $state<Tab[]>([]);
   goals = $state<Goal[]>([]);
   activeTabId = $state<string>('diario');
+  lastTabAccess = $state<Record<string, string>>({});
 
   constructor() {
     this.load();
@@ -24,6 +25,9 @@ class AppState {
       const storedGoals = localStorage.getItem('goals');
       this.goals = storedGoals ? JSON.parse(storedGoals) : [];
 
+      const storedAccess = localStorage.getItem('lastTabAccess');
+      this.lastTabAccess = storedAccess ? JSON.parse(storedAccess) : {};
+
       if (this.tabs.length > 0 && !this.tabs.some(t => t.id === this.activeTabId)) {
         this.activeTabId = this.tabs[0].id;
       }
@@ -34,8 +38,10 @@ class AppState {
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem('tabs', JSON.stringify(this.tabs));
       localStorage.setItem('goals', JSON.stringify(this.goals));
+      localStorage.setItem('lastTabAccess', JSON.stringify(this.lastTabAccess));
     }
   }
+
 
   addTab(label: string) {
     const newTab: Tab = { id: crypto.randomUUID(), label, isCustom: true };
@@ -101,6 +107,25 @@ class AppState {
       this.save();
     }
   }
+
+  resetAllGoalsInTab(tabId: string) {
+    for (const goal of this.goals) {
+      if (goal.tabId === tabId) {
+        if (goal.type === 'discrete' && goal.completedBoxes) {
+          goal.completedBoxes = goal.completedBoxes.map(() => false);
+        } else if (goal.type === 'continuous') {
+          goal.currentValue = 0;
+        }
+      }
+    }
+    this.save();
+  }
+
+  updateLastTabAccess(tabId: string, key: string) {
+    this.lastTabAccess[tabId] = key;
+    this.save();
+  }
+
 
   updateGoal(params: UpdateGoalParams) {
     const goal = this.goals.find(g => g.id === params.id);

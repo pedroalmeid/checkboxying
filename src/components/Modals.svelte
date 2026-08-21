@@ -1,20 +1,23 @@
 <script lang="ts">
   import { appState } from '../store.svelte';
-  import type { Goal, Tab } from '../types';
+  import type { Goal, Tab, PeriodResetContext } from '../types';
 
   let {
     isCreateOpen = $bindable(false),
     updateGoalContext = $bindable(null),
     isCreateTabOpen = $bindable(false),
     editGoalContext = $bindable(null),
-    deleteTabContext = $bindable(null)
+    deleteTabContext = $bindable(null),
+    periodResetContext = $bindable(null)
   }: {
     isCreateOpen: boolean;
     updateGoalContext: { id: string, label: string, remaining: number, isAdd: boolean } | null;
     isCreateTabOpen: boolean;
     editGoalContext: Goal | null;
     deleteTabContext: Tab | null;
+    periodResetContext: PeriodResetContext | null;
   } = $props();
+
 
   // Create form state
   let label = $state('');
@@ -107,9 +110,22 @@
     }
   }
 
+  function handlePeriodReset(confirm: boolean) {
+    if (periodResetContext) {
+      if (confirm) {
+        appState.resetAllGoalsInTab(periodResetContext.tabId);
+      }
+      appState.updateLastTabAccess(periodResetContext.tabId, periodResetContext.newKey);
+      periodResetContext = null;
+    }
+  }
+
   // --- Acessibilidade ---
   function handleGlobalKeydown(e: KeyboardEvent) {
     if (e.key === 'Escape') {
+      if (periodResetContext) {
+        handlePeriodReset(false);
+      }
       isCreateOpen = false;
       updateGoalContext = null;
       isCreateTabOpen = false;
@@ -117,6 +133,7 @@
       deleteTabContext = null;
     }
   }
+
 </script>
 
 <svelte:window onkeydown={handleGlobalKeydown} />
@@ -288,6 +305,24 @@
       <div class="actions">
         <button class="btn-secondary" onclick={() => editGoalContext = null}>Cancelar</button>
         <button class="btn-primary" disabled={!editLabel.trim()} onclick={handleSaveEdit}>Salvar alterações</button>
+      </div>
+    </div>
+  </div>
+{/if}
+
+{#if periodResetContext}
+  {@const periodText = periodResetContext.periodType === 'semana' ? 'uma nova semana' : `um novo ${periodResetContext.periodType}`}
+  <div class="backdrop" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) handlePeriodReset(false); }}>
+    <div class="modal mini-modal" role="dialog" aria-modal="true">
+      <button class="close" onclick={() => handlePeriodReset(false)}>×</button>
+      <h2>Novo {periodResetContext.periodType} identificado</h2>
+      <p class="warning-text">
+        Identificamos que você iniciou {periodText}. Deseja resetar todo o progresso?
+      </p>
+      
+      <div class="actions">
+        <button class="btn-secondary" onclick={() => handlePeriodReset(false)}>Não</button>
+        <button class="btn-primary" onclick={() => handlePeriodReset(true)}>Sim</button>
       </div>
     </div>
   </div>
